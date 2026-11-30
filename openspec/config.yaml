@@ -1,0 +1,22 @@
+schema: spec-driven
+
+context: |
+  Proyecto: Sistema Inteligente de Recaudo y Control de Pasajeros (Ruta Av. Universitaria - Lima).
+  Stack: Python 3.11+, FastAPI + Uvicorn (WebSockets), SQLite + SQLAlchemy, APScheduler, Jinja2 + Tailwind CSS (CDN) + Chart.js, Pandas + scikit-learn/PyTorch.
+  Arquitectura: Lógica de negocio y ML desacoplados en módulos Python puros (`core/` y `ml/`); FastAPI actúa como capa web delgada (`app/`).
+  Reglas de negocio críticas:
+  - Identificación única por DNI (8 dígitos), simulando escaneo por teclado/lectora USB.
+  - Ruta única de 32 paraderos reales de la Av. Universitaria (Av. La Paz/Costanera hasta Av. Manuel Prado Km 22) en modalidad IDA y VUELTA.
+  - Cálculo de tramos mediante contador acumulativo del turno (`tramos = paso_bajada - paso_subida`), sin valores negativos al girar en terminales.
+  - Subida (Puerta Delantera): exige DNI registrado, sin viaje EN_CURSO previo y saldo >= S/ 3.00. No cobra ni retiene al subir.
+  - Bajada (Puerta Trasera): calcula tarifa escalonada según tramos (S/ 1.00 a S/ 3.00 máx.) y descuenta del saldo.
+  - Cierre de turno del chofer (por hora programada ej. 20:00 o botón manual): cierra viajes EN_CURSO como CERRADO_PENALIDAD y descuenta S/ 3.00.
+  - Demostración distribuida en 2 laptops en red local (Laptop 1: servidor + puerta delantera + panel chofer + dashboard IA; Laptop 2: puerta trasera vía navegador).
+
+rules:
+  proposal:
+    - Redactar en español claro y técnico, apto para reutilizarse en documentación universitaria.
+  design:
+    - Mantener la lógica de negocio en Python puro dentro de `core/` sin acoplarla a FastAPI.
+  tasks:
+    - Incluir pruebas unitarias o de verificación por cada regla de negocio crítica.

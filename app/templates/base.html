@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}{{ titulo }}{% endblock %} | Edyjack Bus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% block head %}{% endblock %}
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900">
+    <nav class="bg-slate-900 text-white shadow-lg">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <a href="/control-turno" class="text-lg font-bold tracking-tight">Edyjack Bus</a>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <a href="/control-turno" class="rounded-lg bg-slate-700 px-3 py-1.5 hover:bg-slate-600">Control de turno</a>
+          <a href="/puerta-delantera" class="rounded-lg bg-slate-700 px-3 py-1.5 hover:bg-slate-600">Puerta delantera</a>
+          <a href="/puerta-trasera" class="rounded-lg bg-slate-700 px-3 py-1.5 hover:bg-slate-600">Puerta trasera</a>
+          <a href="/pasajeros" class="rounded-lg bg-slate-700 px-3 py-1.5 hover:bg-slate-600">Pasajeros</a>
+          <a href="/dashboard" class="rounded-lg bg-indigo-700 px-3 py-1.5 hover:bg-indigo-600{% if request.url.path == '/dashboard' %} ring-2 ring-white{% endif %}">Dashboard IA</a>
+        </div>
+        <span id="estado-conexion" class="ml-auto rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold">
+          Conectando…
+        </span>
+      </div>
+    </nav>
+
+    <main class="mx-auto max-w-7xl px-4 py-6">
+      {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/js/bus.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const indicador = document.getElementById("estado-conexion");
+        document.addEventListener("bus:conexion", function (evento) {
+          if (evento.detail.conectado) {
+            indicador.textContent = "En vivo";
+            indicador.className = "ml-auto rounded-full bg-emerald-500 px-3 py-1 text-xs font-semibold";
+          } else {
+            indicador.textContent = "Sincronización interrumpida";
+            indicador.className = "ml-auto rounded-full bg-red-600 px-3 py-1 text-xs font-semibold";
+          }
+        });
+        BusWS.conectar();
+      });
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

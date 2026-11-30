@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h1 class="mb-4 text-2xl font-bold">Registrar pasajero</h1>
+    <form id="form-pasajero" class="space-y-3" autocomplete="off">
+      <div>
+        <label for="dni-pasajero" class="block text-sm font-medium">DNI (8 dígitos)</label>
+        <input id="dni-pasajero" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required
+               class="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div>
+        <label for="nombres-pasajero" class="block text-sm font-medium">Nombres</label>
+        <input id="nombres-pasajero" name="nombres" type="text" required
+               class="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div>
+        <label for="saldo-pasajero" class="block text-sm font-medium">Saldo inicial (opcional)</label>
+        <input id="saldo-pasajero" name="saldo_inicial" type="number" step="0.01" min="0" value="0.00"
+               class="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <button type="submit" class="rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">
+        Registrar
+      </button>
+    </form>
+    <div id="aviso-alta" aria-live="polite"></div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h2 class="mb-4 text-xl font-bold">Recarga rápida</h2>
+    <p class="text-sm text-slate-500">Use el botón <strong>Recargar</strong> en la tabla de pasajeros para abrir el modal.</p>
+  </section>
+</div>
+
+<section class="mt-6 rounded-2xl bg-white p-6 shadow">
+  <h2 class="mb-3 text-xl font-bold">Pasajeros registrados</h2>
+  <table class="w-full text-left text-sm">
+    <thead class="text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="border-b p-2">DNI</th>
+        <th class="border-b p-2">Nombres</th>
+        <th class="border-b p-2">Saldo</th>
+        <th class="border-b p-2">Estado</th>
+        <th class="border-b p-2">Acción</th>
+      </tr>
+    </thead>
+    <tbody id="lista-pasajeros"></tbody>
+  </table>
+</section>
+
+<section class="mt-6 rounded-2xl bg-white p-6 shadow">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-xl font-bold">Historial de viajes</h2>
+    <label for="filtro-historial" class="text-sm font-medium">
+      Filtro
+      <select id="filtro-historial" class="ml-2 rounded-lg border-2 border-slate-300 p-2">
+        <option value="TODOS" selected>TODOS</option>
+        <option value="EN_CURSO">EN_CURSO</option>
+        <option value="COMPLETADO">COMPLETADO</option>
+        <option value="CERRADO_PENALIDAD">CERRADO_PENALIDAD</option>
+      </select>
+    </label>
+  </div>
+  <p id="historial-vacio" class="hidden rounded-xl bg-slate-100 p-3 text-sm text-slate-500">Sin viajes para este filtro.</p>
+  <table class="w-full text-left text-sm">
+    <thead class="text-xs uppercase tracking-wide text-slate-500">
+      <tr>
+        <th class="border-b p-2">ID</th>
+        <th class="border-b p-2">DNI</th>
+        <th class="border-b p-2">Estado</th>
+        <th class="border-b p-2">Paso subida</th>
+        <th class="border-b p-2">Paso bajada</th>
+        <th class="border-b p-2">Monto</th>
+      </tr>
+    </thead>
+    <tbody id="lista-historial"></tbody>
+  </table>
+</section>
+
+<div id="modal-recarga" class="fixed inset-0 hidden items-center justify-center bg-slate-900/50 p-4">
+  <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+    <h2 class="mb-2 text-xl font-bold">Recarga rápida</h2>
+    <p class="mb-4 text-sm text-slate-500">DNI: <strong id="dni-recarga" class="font-mono"></strong></p>
+    <label for="monto-recarga" class="block text-sm font-medium">Monto (S/)</label>
+    <input id="monto-recarga" type="number" step="0.01" min="0.01"
+           class="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 focus:border-emerald-500 focus:outline-none" />
+    <div class="mt-4 flex gap-2">
+      <button id="btn-recarga-confirmar" type="button" class="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700">Confirmar</button>
+      <button id="btn-recarga-cancelar" type="button" class="rounded-xl bg-slate-200 px-4 py-2 font-bold hover:bg-slate-300">Cancelar</button>
+    </div>
+    <div id="aviso-recarga" aria-live="polite"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.PARADEROS = {{ paraderos | tojson }};</script>
+<script src="/static/js/lectoras.js"></script>
+<script src="/static/js/pasajeros.js"></script>
+{% endblock %}

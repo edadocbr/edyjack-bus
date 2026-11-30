@@ -1,0 +1,11 @@
+fastapi
+jinja2
+uvicorn[standard]
+apscheduler
+pydantic
+pytest
+httpx
+numpy
+pandas
+scikit-learn
+joblib

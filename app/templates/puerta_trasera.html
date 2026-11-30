@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="rounded-2xl bg-white p-6 shadow lg:col-span-2">
+    <h1 class="mb-1 text-2xl font-bold">Puerta trasera · Lectora de bajada</h1>
+    <p class="mb-5 text-sm text-slate-500">Manifiesto y estado del turno en tiempo real.</p>
+
+    <p id="sin-turno" class="mb-4 rounded-xl bg-amber-100 p-4 font-semibold text-amber-800 {% if turno %}hidden{% endif %}">
+      No hay turno activo
+    </p>
+
+    <dl class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Chofer</dt>
+        <dd id="chofer" class="text-lg font-semibold">{{ turno.chofer if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Placa</dt>
+        <dd id="placa" class="text-lg font-semibold">{{ turno.placa_bus if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Paradero actual</dt>
+        <dd id="paradero" class="text-lg font-semibold">
+          {{ (turno.paradero.numero|string ~ " · " ~ turno.paradero.nombre) if turno else "—" }}
+        </dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Sentido / paso</dt>
+        <dd class="text-lg font-semibold">
+          <span id="modalidad">{{ turno.modalidad if turno else "—" }}</span> ·
+          <span id="paso-actual">{{ turno.paso_actual if turno else "—" }}</span>
+        </dd>
+      </div>
+    </dl>
+
+    <h2 class="mb-2 text-lg font-bold">Pasajeros a bordo (<span id="a-bordo">{{ (turno.pasajeros_a_bordo|length) if turno else 0 }}</span>)</h2>
+    <table class="w-full text-left text-sm">
+      <thead class="text-xs uppercase tracking-wide text-slate-500">
+        <tr><th class="border-b p-2">DNI</th><th class="border-b p-2">Subió en paso</th></tr>
+      </thead>
+      <tbody id="listado-pasajeros">
+        {% for pasajero in (turno.pasajeros_a_bordo if turno else []) %}
+        <tr id="fila-{{ pasajero.dni }}" class="border-b">
+          <td class="p-2 font-mono">{{ pasajero.dni }}</td>
+          <td class="p-2">{{ pasajero.paso_subida }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h2 class="mb-4 text-xl font-bold">Lectura de DNI</h2>
+    <form id="formulario-bajada" class="space-y-3" autocomplete="off">
+      <label for="dni-trasero" class="block text-sm font-medium">DNI (6 u 8 dígitos)</label>
+      <input id="dni-trasero" name="dni" type="text" inputmode="numeric" pattern="[0-9]{6}|[0-9]{8}" maxlength="8"
+             autocomplete="off" autofocus required
+             class="w-full rounded-xl border-2 border-slate-300 p-3 text-2xl tracking-widest focus:border-emerald-500 focus:outline-none" />
+      <button type="submit"
+              class="w-full rounded-xl bg-sky-600 px-4 py-3 font-bold text-white hover:bg-sky-700">
+        Registrar bajada
+      </button>
+      <p class="text-xs text-slate-500">8 dígitos: bajada definitiva. 6 dígitos: validación del chofer.</p>
+    </form>
+    <div id="feedback-bajada" class="hidden" aria-live="polite"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.PARADEROS = {{ paraderos | tojson }};</script>
+<script src="/static/js/lectoras.js"></script>
+<script>
+(function () {
+  const feedback = document.getElementById("feedback-bajada");
+  const Listado = document.getElementById("listado-pasajeros");
+
+  function agregarFila(dni, pasoSubida) {
+    if (!dni || document.getElementById("fila-" + dni)) {
+      return false;
+    }
+    const fila = document.createElement("tr");
+    fila.id = "fila-" + dni;
+    fila.className = "border-b";
+    const celdaDni = document.createElement("td");
+    celdaDni.className = "p-2 font-mono";
+    celdaDni.textContent = dni;
+    const celdaPaso = document.createElement("td");
+    celdaPaso.className = "p-2";
+    celdaPaso.textContent = pasoSubida;
+    fila.append(celdaDni, celdaPaso);
+    Listado.append(fila);
+    return true;
+  }
+
+  function render(turno) {
+    document.getElementById("sin-turno").classList.toggle("hidden", Boolean(turno));
+    document.getElementById("chofer").textContent = turno ? (turno.chofer || "—") : "—";
+    document.getElementById("placa").textContent = turno ? (turno.placa_bus || "—") : "—";
+    document.getElementById("paradero").textContent = turno
+      ? turno.paradero.numero + " · " + turno.paradero.nombre : "—";
+    document.getElementById("modalidad").textContent = turno ? turno.modalidad : "—";
+    document.getElementById("paso-actual").textContent = turno ? turno.paso_actual : "—";
+    document.getElementById("a-bordo").textContent = turno
+      ? (turno.pasajeros_a_bordo || []).length : 0;
+    Listado.replaceChildren();
+    for (const pasajero of turno ? (turno.pasajeros_a_bordo || []) : []) {
+      agregarFila(pasajero.dni, pasajero.paso_subida);
+    }
+  }
+
+  function limpiar() {
+    feedback.textContent = "";
+    feedback.className = "hidden";
+    feedback.classList.add("hidden");
+  }
+
+  Lectoras.observarEstado(render);
+  render({{ turno | tojson }});
+
+  document.addEventListener("bus:subida_registrada", function (evento) {
+    limpiar();
+    const datos = evento.detail || {};
+    if (agregarFila(datos.dni, datos.paso_subida)) {
+      const contador = document.getElementById("a-bordo");
+      contador.textContent = Number(contador.textContent) + 1;
+    }
+  });
+  document.addEventListener("bus:bajada_registrada", function (evento) {
+    limpiar();
+    const dni = (evento.detail || {}).dni;
+    const fila = document.getElementById("fila-" + dni);
+    if (fila) {
+      fila.remove();
+      const contador = document.getElementById("a-bordo");
+      contador.textContent = Math.max(0, Number(contador.textContent) - 1);
+    }
+  });
+  document.addEventListener("bus:turno_finalizado", function () {
+    limpiar();
+    render(null);
+  });
+
+  Lectoras.configurarFeedback({
+    formularioId: "formulario-bajada",
+    entradaId: "dni-trasero",
+    feedbackId: "feedback-bajada",
+    validar: function (dni) { return /^\d{6}$|^\d{8}$/.test(dni); },
+    mensajeInvalido: "Ingrese exactamente 6 u 8 dígitos",
+    ejecutar: async function (dni) {
+      if (!/^\d{6}$|^\d{8}$/.test(dni)) {
+        return { error: true, texto: "Ingrese exactamente 6 u 8 dígitos" };
+      }
+      if (dni.length === 6) {
+        return { error: false, estilo: "blanco", texto: "Esperando validación del chofer…" };
+      }
+      const envio = await Lectoras.enviar("/api/lectora/bajada", dni);
+      if (!envio.respuesta.ok) {
+        return { error: true, texto: Lectoras.mensajeError(envio.datos) };
+      }
+      const consulta = await fetch("/api/pasajeros/" + dni);
+      if (!consulta.ok) {
+        return { error: true, texto: Lectoras.mensajeError(await consulta.json().catch(function () { return {}; })) };
+      }
+      const pasajero = await consulta.json();
+      const pasoSubida = Lectoras.valor(envio.datos, ["paso_subida", "paso"]);
+      const pasoBajada = Lectoras.valor(envio.datos, ["paso_bajada"]);
+      const tramos = Lectoras.valor(envio.datos, ["tramos"]);
+      const monto = Lectoras.valor(envio.datos, ["monto", "tarifa"]);
+      const subida = Lectoras.paraderoDePaso(pasoSubida);
+      const bajada = Lectoras.paraderoDePaso(pasoBajada);
+      return {
+        error: false,
+        texto: "Bajada registrada: " + Lectoras.valor(pasajero, ["nombres"]) + ". Subió en " +
+          subida.nombre + " (paso " + pasoSubida + ") y bajó en " + bajada.nombre +
+          " (paso " + pasoBajada + "). " + tramos + " tramos · Tarifa: " +
+          Lectoras.formatearMonto(monto) + " · Saldo actual: " +
+          Lectoras.formatearMonto(Lectoras.valor(pasajero, ["saldo"]))
+      };
+    }
+  });
+})();
+</script>
+{% endblock %}

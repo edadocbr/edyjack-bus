@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">Dashboard inteligente</h1>
+      <p class="text-sm text-slate-600">Demanda proyectada y riesgo de evasión en la Av. Universitaria.</p>
+    </div>
+    <div class="flex flex-wrap items-end gap-3">
+      <div>
+        <label for="hora" class="block text-xs font-semibold uppercase text-slate-500">Hora</label>
+        <select id="hora" class="mt-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2">
+          {% for hora in range(24) %}<option value="{{ hora }}">{{ '%02d:00' | format(hora) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="sentido" class="block text-xs font-semibold uppercase text-slate-500">Sentido</label>
+        <select id="sentido" class="mt-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2">
+          <option value="IDA">IDA</option>
+          <option value="VUELTA">VUELTA</option>
+        </select>
+      </div>
+      <button id="btn-filtrar" type="button" class="rounded-xl bg-slate-800 px-4 py-2 font-bold text-white hover:bg-slate-700">Aplicar filtros</button>
+      <button id="btn-reentrenar" type="button" class="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 disabled:opacity-60">Reentrenar IA con Viajes Reales</button>
+    </div>
+  </div>
+
+  <p id="estado-reentrenamiento" aria-live="polite" class="text-sm text-slate-600"></p>
+  <p id="estado-carga" aria-live="polite" class="text-sm text-red-600"></p>
+
+  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-2xl bg-white p-5 shadow"><p class="text-xs font-semibold uppercase text-slate-500">MAE</p><p id="kpi-mae" class="mt-2 text-3xl font-bold">—</p></div>
+    <div class="rounded-2xl bg-white p-5 shadow"><p class="text-xs font-semibold uppercase text-slate-500">R²</p><p id="kpi-r2" class="mt-2 text-3xl font-bold">—</p></div>
+    <div class="rounded-2xl bg-white p-5 shadow"><p class="text-xs font-semibold uppercase text-slate-500">Registros de entrenamiento</p><p id="kpi-registros" class="mt-2 text-3xl font-bold">—</p></div>
+    <div class="rounded-2xl bg-white p-5 shadow"><p class="text-xs font-semibold uppercase text-slate-500">Alertas activas</p><p id="kpi-alertas" class="mt-2 text-3xl font-bold">—</p></div>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h2 class="mb-4 text-xl font-bold">Demanda por paradero</h2>
+    <canvas id="grafica-demanda" height="120"></canvas>
+    <p class="mt-3 text-xs text-slate-500">En rojo, los cinco paraderos con mayor demanda proyectada.</p>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h2 class="mb-4 text-xl font-bold">Pasajeros en riesgo de evasión</h2>
+    <div id="sin-evasores" class="hidden rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No hay alertas de evasión activas.</div>
+    <table id="tabla-evasores" class="w-full text-left text-sm">
+      <thead class="text-xs uppercase text-slate-500"><tr><th class="py-2">DNI</th><th class="py-2">Tasa de evasión</th><th class="py-2">Total de viajes</th></tr></thead>
+      <tbody id="cuerpo-evasores"></tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

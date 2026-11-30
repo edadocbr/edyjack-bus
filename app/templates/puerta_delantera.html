@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="rounded-2xl bg-white p-6 shadow lg:col-span-2">
+    <h1 class="mb-1 text-2xl font-bold">Puerta delantera · Lectora de subida</h1>
+    <p class="mb-5 text-sm text-slate-500">Estado del turno en tiempo real, sin recargar la página.</p>
+
+    <p id="sin-turno" class="mb-4 rounded-xl bg-amber-100 p-4 font-semibold text-amber-800 {% if turno %}hidden{% endif %}">
+      No hay turno activo
+    </p>
+
+    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Chofer</dt>
+        <dd id="chofer" class="text-lg font-semibold">{{ turno.chofer if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Placa</dt>
+        <dd id="placa" class="text-lg font-semibold">{{ turno.placa_bus if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Hora fin programada</dt>
+        <dd id="hora-fin" class="text-lg font-semibold">{{ turno.hora_fin_programada if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Paradero actual</dt>
+        <dd class="text-lg font-semibold">
+          <span id="paradero-numero">{{ (turno.paradero.numero|string ~ " / 32") if turno else "—" }}</span>
+          · <span id="paradero-nombre">{{ turno.paradero.nombre if turno else "—" }}</span>
+        </dd>
+        <dd id="paradero-distrito" class="text-sm text-slate-500">{{ turno.paradero.distrito if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Sentido</dt>
+        <dd id="modalidad" class="text-lg font-semibold">{{ turno.modalidad if turno else "—" }}</dd>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3">
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Paso actual / a bordo</dt>
+        <dd class="text-lg font-semibold">
+          <span id="paso-actual">{{ turno.paso_actual if turno else "—" }}</span>
+          · <span id="a-bordo">{{ (turno.pasajeros_a_bordo|length) if turno else 0 }}</span> pasajeros
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="rounded-2xl bg-white p-6 shadow">
+    <h2 class="mb-4 text-xl font-bold">Lectura de DNI</h2>
+    <form id="formulario-subida" class="space-y-3" autocomplete="off">
+      <label for="dni-delantero" class="block text-sm font-medium">DNI (8 dígitos)</label>
+      <input id="dni-delantero" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8"
+             autocomplete="off" autofocus required
+             class="w-full rounded-xl border-2 border-slate-300 p-3 text-2xl tracking-widest focus:border-emerald-500 focus:outline-none" />
+      <button type="submit"
+              class="w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">
+        Registrar subida
+      </button>
+      <p class="text-xs text-slate-500">Presione <kbd class="rounded border px-1">Enter</kbd> tras escanear.</p>
+    </form>
+    <div id="feedback-subida" class="hidden" aria-live="polite"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.PARADEROS = {{ paraderos | tojson }};</script>
+<script src="/static/js/lectoras.js"></script>
+<script>
+(function () {
+  const IDS = ["chofer", "placa", "hora-fin", "paradero-numero", "paradero-nombre",
+    "paradero-distrito", "modalidad", "paso-actual", "a-bordo"];
+
+  function render(turno) {
+    const sinTurno = document.getElementById("sin-turno");
+    if (!turno) {
+      sinTurno.classList.remove("hidden");
+      IDS.forEach(function (id) { document.getElementById(id).textContent = "—"; });
+      return;
+    }
+    sinTurno.classList.add("hidden");
+    document.getElementById("chofer").textContent = turno.chofer || "—";
+    document.getElementById("placa").textContent = turno.placa_bus || "—";
+    document.getElementById("hora-fin").textContent = turno.hora_fin_programada || "—";
+    document.getElementById("paradero-numero").textContent = turno.paradero.numero + " / " + window.PARADEROS.length;
+    document.getElementById("paradero-nombre").textContent = turno.paradero.nombre;
+    document.getElementById("paradero-distrito").textContent = turno.paradero.distrito;
+    document.getElementById("modalidad").textContent = turno.modalidad;
+    document.getElementById("paso-actual").textContent = turno.paso_actual;
+    document.getElementById("a-bordo").textContent = (turno.pasajeros_a_bordo || []).length;
+  }
+
+  function ajustarABordo(delta) {
+    const contador = document.getElementById("a-bordo");
+    contador.textContent = Math.max(0, Number(contador.textContent) + delta);
+  }
+
+  Lectoras.observarEstado(render);
+  document.addEventListener("bus:subida_registrada", function (evento) {
+    if (!(evento.detail || {}).dni) {
+      return;
+    }
+    ajustarABordo(1);
+  });
+  document.addEventListener("bus:bajada_registrada", function (evento) {
+    if (!(evento.detail || {}).dni) {
+      return;
+    }
+    ajustarABordo(-1);
+  });
+
+  Lectoras.configurarFeedback({
+    formularioId: "formulario-subida",
+    entradaId: "dni-delantero",
+    feedbackId: "feedback-subida",
+    ejecutar: async function (dni) {
+      const envio = await Lectoras.enviar("/api/lectora/subida", dni);
+      if (!envio.respuesta.ok) {
+        return { error: true, texto: Lectoras.mensajeError(envio.datos) };
+      }
+      const consulta = await fetch("/api/pasajeros/" + dni);
+      if (!consulta.ok) {
+        return { error: true, texto: Lectoras.mensajeError(await consulta.json().catch(function () { return {}; })) };
+      }
+      const pasajero = await consulta.json();
+      const pasoSubida = Lectoras.valor(envio.datos, ["paso_subida", "paso"]);
+      const paradero = Lectoras.paraderoDePaso(pasoSubida);
+      return {
+        error: false,
+        texto: "Subida registrada: " + Lectoras.valor(pasajero, ["nombres"]) + " subió en " +
+          paradero.nombre + " (" + paradero.numero + "). Saldo actual: " +
+          Lectoras.formatearMonto(Lectoras.valor(pasajero, ["saldo"]))
+      };
+    }
+  });
+})();
+</script>
+{% endblock %}
