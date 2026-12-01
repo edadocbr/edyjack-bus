@@ -1,6 +1,8 @@
 .venv/
 venv/
 env/
+PROMPT_PARA_GEMINI.md
+GUIA_PRUEBAS.md
 
 __pycache__/
 *.py[cod]
